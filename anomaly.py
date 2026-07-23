@@ -12,6 +12,7 @@ def train_model():
 
     detector = IForest()
     detector.fit(X_train)
+    detector.infer_threshold(X_train, threshold_perc=90.0)
 
 def check_anomaly(amount: float)-> str:
     global detector

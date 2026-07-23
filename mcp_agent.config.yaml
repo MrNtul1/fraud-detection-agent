@@ -2,6 +2,6 @@ mcp:
   servers:
     fastmcp:
       command: "python"
-      args: [tools_server]
+      args: ["-m", "tools.tools_server"]
 openai:
-default_model: gpt-4o-mini
+  default_model: gpt-4o-mini

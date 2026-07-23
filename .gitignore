@@ -2,3 +2,21 @@ mcp_agent.secrets.yaml
 __pycache__/
 *.pyc
 .env
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# SQLite sidecars / DB files
+*.db
+*.db-shm
+*.db-wal
+
+# Trained model artifacts
+*.pkl
+
+# Frontend build artifacts & deps
+node_modules/
+dist/
+.next/
+*.log

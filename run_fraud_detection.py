@@ -7,7 +7,7 @@ No MCP or network required.
 import random
 import pandas as pd
 import logging
-from rules_tools import check_amount, check_country
+from tools.rules_tools import check_amount, check_country
 from anomaly import check_anomaly
 
 logging.basicConfig(
@@ -80,7 +80,8 @@ def main():
             tx['transaction_country'],
             profile['usually_international']
         )
-        anomaly_score = check_anomaly(tx['amount'])
+        anomaly_status = check_anomaly(tx["amount"])
+        anomaly_score = 3 if anomaly_status == "ANOMALY" else 0
         velocity_score = check_velocity(velocity_count)
 
         total = amount_score + country_score + anomaly_score + velocity_score

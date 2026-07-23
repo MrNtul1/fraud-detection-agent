@@ -2,7 +2,7 @@ import random
 import pandas as pd
 
 # Load your file
-df = pd.read_excel("fraud_simulation_updated.xlsx")
+df = pd.read_excel("fraud_simulation.xlsx")
 
 # Show first rows
 print(df.head())
@@ -84,30 +84,4 @@ def run_simulation(n=50):
     print(f"Total Fraud Value Detected: {fraud_value}")
             
 if __name__ == "__main__":
-    run_simulation(20)       
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
+    run_simulation(20)

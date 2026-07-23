@@ -1,18 +1,8 @@
-import os
-from openai import AsyncOpenAI
+"""Backwards-compatible re-export of the new unified OpenRouterLLM.
 
-class OpenRouterLLM:
-    def __init__(self):
-        # OpenRouter uses the OpenAI-compatible client
-        self.client = AsyncOpenAI(
-            base_url="https://openrouter.ai/api/v1",
-            api_key=os.getenv("OPENROUTER_API_KEY")
-        )
-        self.model = "meta-llama/llama-3.1-70b-instruct"
+The original implementation is now part of the ``llm`` package and conforms to
+the ``BaseLLM`` interface.
+"""
+from llm.openrouter_llm import OpenRouterLLM
 
-    async def generate_str(self, message: str):
-        response = await self.client.chat.completions.create(
-            model=self.model,
-            messages=[{"role": "user", "content": message}]
-        )
-        return response.choices[0].message.content
+__all__ = ["OpenRouterLLM"]

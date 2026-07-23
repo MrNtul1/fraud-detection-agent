@@ -1,75 +1,57 @@
 import asyncio
 import pandas as pd
-from mcp_agent.app import MCPApp
-from gemini_llm import GeminiLLM
 
-from agents import (
-    orchestrator_agent,
-    amount_agent,
-    country_agent,
-    anomaly_agent
-)
-
-app = MCPApp(name="fraud_hierarchical_app")
+from llm import get_llm
+from llm.tool_schema import TOOLS as FRAUD_TOOLS, TOOL_MAP
 
 
 def load_transactions():
-    df = pd.read_csv("transactions.csv")
+    df = pd.read_excel("fraud_simulation.xlsx")
+    df = df.rename(columns={
+        "Amount": "amount",
+        "User Country": "user_country",
+        "Transaction Country": "transaction_country",
+        "Failed Attempts": "failed_attempts",
+    })
     return df
 
-async def process_transaction(llm, transaction: dict):
 
-    # Format transaction for LLM
+async def process_transaction(llm, transaction: dict):
     message = f"""
 Analyze this transaction using available tools:
 
 Amount: {transaction['amount']}
-Average Amount: {transaction['avg_amount']}
 User Country: {transaction['user_country']}
 Transaction Country: {transaction['transaction_country']}
-Usually International: {transaction['usually_international']}
-Transactions Last Hour: {transaction['transactions_last_hour']}
+Failed Attempts: {transaction.get('failed_attempts', 0)}
 
 Decide fraud risk using tools only.
-Return final decision.
+Return EXACTLY one word: SAFE, SUSPICIOUS, or FRAUD.
 """
-    
-     # Ask LLM to orchestrate tools + decide
-    result = await llm.generate_str(message=message)
+    result = await llm.generate_with_tools(message, FRAUD_TOOLS, TOOL_MAP)
+    return result
 
-    return result   
 
 async def main():
+    llm = get_llm()
+    print(f"\n FRAUD RUNNER STARTED (provider: {llm.provider})\n")
 
-    async with app.run():
+    df = load_transactions()
+    results = []
 
-        async with orchestrator_agent:
+    try:
+        for i, row in df.iterrows():
+            transaction = row.to_dict()
+            print(f"\n🔍 Processing transaction {i + 1}")
+            decision = await process_transaction(llm, transaction)
+            print("Decision:", decision)
+            results.append({"transaction_id": i, "decision": decision})
+    finally:
+        await llm.aclose()
 
-            # Attach LLM (the brain)
-           llm = GeminiLLM()
-           
-           df = load_transactions()
-           print("\n FRAUD RUNNER STARTED\n")
-           results = []
-           # Loop through all transactions
-           for i, row in df.iterrows():
-
-                transaction = row.to_dict()
-
-                print(f"\n🔍 Processing transaction {i+1}")
-
-                result = await process_transaction(llm, transaction)
-
-                print("Decision:", result)
-
-                results.append({
-                    "transaction_id": i,
-                    "decision": result
-                })
-
-        print("\n FINAL RESULTS:")
-        for r in results:
-            print(r)
+    print("\n FINAL RESULTS:")
+    for r in results:
+        print(r)
 
 
 if __name__ == "__main__":

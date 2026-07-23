@@ -1,12 +1,15 @@
 #here i am creating 3 tools that my AI will use(check amount, check country, final decision)
 
-from fastmcp import FastMCP
-from anomaly_model import check_anomaly
+try:
+    from fastmcp import FastMCP
+except ModuleNotFoundError:
+    from mcp.server.fastmcp import FastMCP
+from tools.anomaly_tools import check_anomaly
 
 mcp = FastMCP("Fraud Detection Server")
 
 #rule 1 check amount  this is just to test  basically using a threshold
-@mcp.tool
+@mcp.tool()
 def amount_risk(amount, avg_amount):
     ratio = amount / avg_amount
 
@@ -16,7 +19,7 @@ def amount_risk(amount, avg_amount):
         return 2
     return 0
 
-@mcp.tool
+@mcp.tool()
 def location_risk(
     user_country: str,
     transaction_country: str,
@@ -40,7 +43,7 @@ def location_risk(
     return 2
 
 #  Velocity Analyst (FAILED ATTEMPTS)
-@mcp.tool
+@mcp.tool()
 def velocity_risk(failed_attempts: int) -> int:
     """Returns risk score based on failed attempts"""
     if failed_attempts > 3:
@@ -49,7 +52,7 @@ def velocity_risk(failed_attempts: int) -> int:
         return 2
     return 0
 
-@mcp.tool
+@mcp.tool()
 def anomaly_risk(
     amount: int,
     avg_amount: int,
@@ -78,7 +81,7 @@ def anomaly_risk(
 
     return min(score, 3)
 
-@mcp.tool 
+@mcp.tool() 
 def final_decision(amount_risk: str, country_risk: str)->str:
     """Combine risk signals and return final fraud detection"""
     if amount_risk == "High_risk" or country_risk =="High_risk":
