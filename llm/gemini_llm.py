@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import os
-from typing import Optional
 
 from google import genai
 from google.genai import types
@@ -22,13 +21,13 @@ class GeminiLLM(BaseLLM):
 
     def __init__(
         self,
-        model: Optional[str] = None,
-        api_key: Optional[str] = None,
+        model: str | None = None,
+        api_key: str | None = None,
     ) -> None:
         self.model = model or os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
         self.client = genai.Client(api_key=api_key or os.getenv("GEMINI_API_KEY"))
 
-    async def generate_str(self, message: str, tools: Optional[list] = None) -> str:
+    async def generate_str(self, message: str, tools: list | None = None) -> str:
         response = await self.client.aio.models.generate_content(
             model=self.model,
             contents=message,

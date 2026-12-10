@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Optional
 
 
 class BaseLLM(ABC):
@@ -16,7 +15,7 @@ class BaseLLM(ABC):
     model: str = ""
 
     @abstractmethod
-    async def generate_str(self, message: str, tools: Optional[list] = None) -> str:
+    async def generate_str(self, message: str, tools: list | None = None) -> str:
         """Return the model's text response for a single message.
 
         ``tools`` may be passed in the canonical OpenAI tool schema format so

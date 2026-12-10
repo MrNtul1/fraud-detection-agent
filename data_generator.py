@@ -38,7 +38,9 @@ def build_transaction_rows(n_normal=80, n_fraud=20):
         rows.append({
             "Amount": random.randint(100, 1000),
             "User Country": "South Africa",
-            "Transaction Country": random.choice(["South Africa", "South Africa", "South Africa", "UK"]),
+            "Transaction Country": random.choice(
+                ["South Africa", "South Africa", "South Africa", "UK"]
+            ),
             "Failed Attempts": random.randint(0, 1),
         })
     for _ in range(n_fraud):
@@ -52,7 +54,11 @@ def build_transaction_rows(n_normal=80, n_fraud=20):
     return rows
 
 
-def write_dataset(rows=None, xlsx_path="fraud_simulation.xlsx", csv_path="transactions.csv"):
+def write_dataset(
+    rows=None,
+    xlsx_path="fraud_simulation.xlsx",
+    csv_path="transactions.csv",
+):
     """Persist the synthetic dataset to Excel and CSV so runners can consume it."""
     if rows is None:
         rows = build_transaction_rows()

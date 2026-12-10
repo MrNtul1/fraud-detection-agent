@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import os
-from typing import Optional
 
 from openai import AsyncOpenAI
 
@@ -19,8 +18,8 @@ class OpenRouterLLM(BaseLLM):
 
     def __init__(
         self,
-        model: Optional[str] = None,
-        api_key: Optional[str] = None,
+        model: str | None = None,
+        api_key: str | None = None,
     ) -> None:
         self.model = model or os.getenv("OPENROUTER_MODEL", OPENROUTER_DEFAULT_MODEL)
         self.client = AsyncOpenAI(
@@ -28,7 +27,7 @@ class OpenRouterLLM(BaseLLM):
             api_key=api_key or os.getenv("OPENROUTER_API_KEY"),
         )
 
-    async def generate_str(self, message: str, tools: Optional[list] = None) -> str:
+    async def generate_str(self, message: str, tools: list | None = None) -> str:
         response = await self.client.chat.completions.create(
             model=self.model,
             messages=[{"role": "user", "content": message}],

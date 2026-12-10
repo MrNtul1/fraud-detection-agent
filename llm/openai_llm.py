@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import os
-from typing import Optional
 
 from openai import AsyncOpenAI
 
@@ -14,9 +13,9 @@ class OpenAILLM(BaseLLM):
 
     def __init__(
         self,
-        model: Optional[str] = None,
-        api_key: Optional[str] = None,
-        base_url: Optional[str] = None,
+        model: str | None = None,
+        api_key: str | None = None,
+        base_url: str | None = None,
     ) -> None:
         self.model = model or os.getenv("OPENAI_MODEL", "gpt-4o-mini")
         self.client = AsyncOpenAI(
@@ -24,7 +23,7 @@ class OpenAILLM(BaseLLM):
             base_url=base_url,
         )
 
-    async def generate_str(self, message: str, tools: Optional[list] = None) -> str:
+    async def generate_str(self, message: str, tools: list | None = None) -> str:
         response = await self.client.chat.completions.create(
             model=self.model,
             messages=[{"role": "user", "content": message}],

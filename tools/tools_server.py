@@ -15,13 +15,17 @@ def check_amount_tool(amount: float, avg_amount: float) -> int:
 
 
 @mcp.tool()
-def check_country_tool(user_country: str, transaction_country: str, usually_international: bool) -> int:
+def check_country_tool(
+    user_country: str,
+    transaction_country: str,
+    usually_international: bool,
+) -> int:
     return check_country(user_country, transaction_country, usually_international)
 
 
 @mcp.tool()
 def check_anomaly_tool(amount: float) -> int:
-    return check_anomaly(amount)
+    return 3 if check_anomaly(amount) == "ANOMALY" else 0
 
 
 if __name__ == "__main__":

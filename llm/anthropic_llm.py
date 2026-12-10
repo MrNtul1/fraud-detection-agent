@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import os
-from typing import Optional
 
 from anthropic import AsyncAnthropic
 
@@ -14,15 +13,15 @@ class AnthropicLLM(BaseLLM):
 
     def __init__(
         self,
-        model: Optional[str] = None,
-        api_key: Optional[str] = None,
+        model: str | None = None,
+        api_key: str | None = None,
     ) -> None:
         self.model = model or os.getenv("ANTHROPIC_MODEL", "claude-3-5-sonnet-latest")
         self.client = AsyncAnthropic(
             api_key=api_key or os.getenv("ANTHROPIC_API_KEY"),
         )
 
-    async def generate_str(self, message: str, tools: Optional[list] = None) -> str:
+    async def generate_str(self, message: str, tools: list | None = None) -> str:
         response = await self.client.messages.create(
             model=self.model,
             max_tokens=1024,

@@ -2,7 +2,13 @@ import random
 import statistics
 from datetime import datetime, timedelta, timezone
 
-from .scoring import score_amount, score_country, score_anomaly, score_velocity, decide
+from fraud_detection_agent.scoring import (
+    decide,
+    score_amount,
+    score_anomaly,
+    score_country,
+    score_velocity,
+)
 
 COUNTRIES = ["USA", "GBR", "DEU", "FRA", "NGA", "IND", "BRA", "RUS", "CHN", "MEX"]
 HIGH_RISK_COUNTRIES = {"NGA", "RUS"}
@@ -48,12 +54,18 @@ def generate_batch(n: int) -> list[dict]:
         if random.random() < 0.15:
             transaction_country = random.choice(list(HIGH_RISK_COUNTRIES))
         else:
-            transaction_country = profile["home_country"] if random.random() < 0.8 else random.choice(COUNTRIES)
+            transaction_country = (
+                profile["home_country"] if random.random() < 0.8 else random.choice(COUNTRIES)
+            )
 
         velocity = _velocity_for(user_id)
 
         amt_score = score_amount(amount, profile["avg_amount"])
-        country_score = score_country(profile["home_country"], transaction_country, profile["usually_international"])
+        country_score = score_country(
+            profile["home_country"],
+            transaction_country,
+            profile["usually_international"],
+        )
         anomaly_score = score_anomaly(amount, pop_mean, pop_std)
         velocity_score = score_velocity(velocity)
         total = amt_score + country_score + anomaly_score + velocity_score

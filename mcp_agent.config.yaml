@@ -3,5 +3,25 @@ mcp:
     fastmcp:
       command: "python"
       args: ["-m", "tools.tools_server"]
+agents:
+  amount_checker:
+    module: "agents.amount_agent"
+    object: "amount_agent"
+    servers: ["fastmcp"]
+  country_checker:
+    module: "agents.country_agent"
+    object: "country_agent"
+    servers: ["fastmcp"]
+  anomaly_checker:
+    module: "agents.anomaly_agent"
+    object: "anomaly_agent"
+    servers: ["fastmcp"]
+  fraud_orchestrator:
+    module: "agents.orchestrator_agent"
+    object: "orchestrator_agent"
+    servers: ["fastmcp"]
+runner:
+  module: "agents.runner"
+  command: "python -m agents.runner"
 openai:
   default_model: gpt-4o-mini

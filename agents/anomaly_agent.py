@@ -1,4 +1,4 @@
-from mcp_agent.agents.agent import Agent
+from .compat import Agent
 
 anomaly_agent = Agent(
     name="anomaly_checker",

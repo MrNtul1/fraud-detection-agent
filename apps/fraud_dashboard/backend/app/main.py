@@ -10,12 +10,13 @@ from . import db, settings_store
 from .generator import generate_batch
 from .schemas import (
     DashboardStats, LlmKeyStatus, LlmKeyUpdate, MetricsResponse,
-    Pattern, SyncResult, Transaction,
+    LlmReview, Pattern, SyncResult, Transaction,
 )
+from fraud_detection_agent.llm_review import review_transaction_with_llm
 
 app = FastAPI(title="Fraud Detection API")
 
-# Tighten this to your actual frontend origin(s) before deploying.
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -78,7 +79,10 @@ def get_llm_key():
 def put_llm_key(update: LlmKeyUpdate):
     if not update.api_key.strip():
         raise HTTPException(400, "api_key must not be empty")
-    settings_store.set_key(update.provider, update.api_key)
+    try:
+        settings_store.set_key(update.provider, update.api_key)
+    except RuntimeError as exc:
+        raise HTTPException(400, str(exc)) from exc
     return settings_store.get_status()
 
 
@@ -86,6 +90,36 @@ def put_llm_key(update: LlmKeyUpdate):
 def delete_llm_key():
     settings_store.clear_key()
     return settings_store.get_status()
+
+
+@app.post("/api/transactions/{transaction_id}/llm-review", response_model=LlmReview)
+async def llm_review(transaction_id: int):
+    row = db.get_transaction(transaction_id)
+    if row is None:
+        raise HTTPException(404, "transaction not found")
+
+    provider, api_key, _source = settings_store.get_configured_secret()
+    if not api_key or provider == "none":
+        raise HTTPException(400, "No LLM provider key is configured")
+
+    decision = await review_transaction_with_llm(
+        provider=provider,
+        api_key=api_key,
+        transaction=row,
+        scores={
+            "amount_score": row["amount_score"],
+            "country_score": row["country_score"],
+            "anomaly_score": row["anomaly_score"],
+            "velocity_score": row["velocity_score"],
+            "total_score": row["total_score"],
+        },
+    )
+    return LlmReview(
+        transaction_id=transaction_id,
+        provider=provider,
+        deterministic_decision=row["decision"],
+        llm_decision=decision,
+    )
 
 
 @app.get("/api/stream")

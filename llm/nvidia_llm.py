@@ -1,14 +1,14 @@
 from __future__ import annotations
 
 import os
-from typing import Optional
 
 from openai import AsyncOpenAI
 
 from .base import BaseLLM
 from ._openai_loop import run_openai_tool_loop
 
-# NVIDIA NIM hosts OpenAI-compatible model endpoints at integrate.api.nvidia.com
+
+
 NVIDIA_DEFAULT_BASE_URL = "https://integrate.api.nvidia.com/v1"
 NVIDIA_DEFAULT_MODEL = "nvidia/llama-3.1-nemotron-70b-instruct"
 
@@ -18,9 +18,9 @@ class NvidiaLLM(BaseLLM):
 
     def __init__(
         self,
-        model: Optional[str] = None,
-        api_key: Optional[str] = None,
-        base_url: Optional[str] = None,
+        model: str | None = None,
+        api_key: str | None = None,
+        base_url: str | None = None,
     ) -> None:
         self.model = model or os.getenv("NVIDIA_MODEL", NVIDIA_DEFAULT_MODEL)
         self.client = AsyncOpenAI(
@@ -28,7 +28,7 @@ class NvidiaLLM(BaseLLM):
             base_url=base_url or os.getenv("NVIDIA_BASE_URL", NVIDIA_DEFAULT_BASE_URL),
         )
 
-    async def generate_str(self, message: str, tools: Optional[list] = None) -> str:
+    async def generate_str(self, message: str, tools: list | None = None) -> str:
         response = await self.client.chat.completions.create(
             model=self.model,
             messages=[{"role": "user", "content": message}],

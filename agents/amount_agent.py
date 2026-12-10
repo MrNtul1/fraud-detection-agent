@@ -1,4 +1,4 @@
-from mcp_agent.agents.agent import Agent
+from .compat import Agent
 
 amount_agent = Agent(
     name="amount_checker",

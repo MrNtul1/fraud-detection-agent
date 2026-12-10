@@ -1,4 +1,4 @@
-# Fraud Detection Backend (rebuilt)
+# Fraud Detection Backend 
 
 Self-contained FastAPI service. Single SQLite DB, single scoring module, synthetic
 data generator (no dependency on the old `fraud_simulation.xlsx` / alibi_detect stack).

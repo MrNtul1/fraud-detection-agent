@@ -1,14 +1,13 @@
 from __future__ import annotations
 
 import os
-from typing import Optional
 
 from .base import BaseLLM
 
 SUPPORTED_PROVIDERS = ("nvidia", "openai", "anthropic", "gemini", "openrouter")
 
 
-def get_llm(provider: Optional[str] = None, **kwargs) -> BaseLLM:
+def get_llm(provider: str | None = None, **kwargs) -> BaseLLM:
     """Return a configured ``BaseLLM`` for the requested provider.
 
     ``provider`` defaults to the ``LLM_PROVIDER`` env var, which must be one of
@@ -45,5 +44,4 @@ def get_llm(provider: Optional[str] = None, **kwargs) -> BaseLLM:
 
 
 LLMProvider = get_llm
-
 

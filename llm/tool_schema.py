@@ -1,34 +1,34 @@
 """Centralized fraud-detection tool schema and executor map.
 
-This is the single source of truth for the LLM function-calling tools. Every
-provider wrapper reads from here and adapts the canonical (OpenAI format)
+Every provider wrapper reads from here and adapts the canonical (OpenAI format)
 definitions to its own wire format.
 """
 from __future__ import annotations
 
 import json
-from typing import Any, Callable, Dict, List
+from typing import Any, Callable
 
-from tools.rules_tools import check_amount, check_country
-from tools.anomaly_tools import check_anomaly
+from fraud_detection_agent.scoring import score_amount, score_anomaly, score_country, score_velocity
+
+
+def check_amount(amount: float, avg_amount: float) -> int:
+    return score_amount(amount, avg_amount)
+
+
+def check_country(user_country: str, transaction_country: str, usually_international: bool) -> int:
+    return score_country(user_country, transaction_country, usually_international)
 
 
 def check_velocity(transactions_last_hour: int) -> int:
-    """Risk score based on transaction frequency in the last hour (0-3)."""
-    if transactions_last_hour > 10:
-        return 3
-    if transactions_last_hour > 5:
-        return 2
-    return 0
+    return score_velocity(transactions_last_hour)
 
 
 def check_anomaly_score(amount: float) -> int:
-    """Normalize the string anomaly verdict into a 0/3 risk score."""
-    return 3 if check_anomaly(amount) == "ANOMALY" else 0
+    return score_anomaly(amount)
 
 
 # Canonical OpenAI-format tool definitions
-TOOLS: List[Dict[str, Any]] = [
+TOOLS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
@@ -104,7 +104,7 @@ TOOLS: List[Dict[str, Any]] = [
     },
 ]
 
-TOOL_MAP: Dict[str, Callable[..., Any]] = {
+TOOL_MAP: dict[str, Callable[..., Any]] = {
     "check_amount_tool": check_amount,
     "check_country_tool": check_country,
     "check_anomaly_tool": check_anomaly_score,
@@ -112,7 +112,7 @@ TOOL_MAP: Dict[str, Callable[..., Any]] = {
 }
 
 
-def to_anthropic_tools() -> List[Dict[str, Any]]:
+def to_anthropic_tools() -> list[dict[str, Any]]:
     """Convert canonical tools into Anthropic's input_schema format."""
     return [
         {
@@ -124,7 +124,7 @@ def to_anthropic_tools() -> List[Dict[str, Any]]:
     ]
 
 
-def to_gemini_declarations() -> List[Dict[str, Any]]:
+def to_gemini_declarations() -> list[dict[str, Any]]:
     """Return function declarations in the google-genai dict format.
 
     Each declaration is a plain dict matching the ``FunctionDeclaration``

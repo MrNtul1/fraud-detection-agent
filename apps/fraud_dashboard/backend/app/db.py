@@ -41,7 +41,9 @@ def init_db():
             )
         """)
         conn.execute("CREATE INDEX IF NOT EXISTS idx_tx_decision ON transactions(decision)")
-        conn.execute("CREATE INDEX IF NOT EXISTS idx_tx_country ON transactions(transaction_country)")
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_tx_country ON transactions(transaction_country)"
+        )
         conn.execute("CREATE INDEX IF NOT EXISTS idx_tx_created ON transactions(created_at)")
 
         conn.execute("""
@@ -78,7 +80,12 @@ def count_transactions() -> int:
         return conn.execute("SELECT COUNT(*) FROM transactions").fetchone()[0]
 
 
-def fetch_transactions(decision: str | None, country: str | None, limit: int, offset: int) -> list[dict]:
+def fetch_transactions(
+    decision: str | None,
+    country: str | None,
+    limit: int,
+    offset: int,
+) -> list[dict]:
     query = "SELECT * FROM transactions"
     conditions = []
     params: list = []
@@ -101,17 +108,29 @@ def fetch_transactions(decision: str | None, country: str | None, limit: int, of
         return [dict(r) for r in rows]
 
 
+def get_transaction(transaction_id: int) -> dict | None:
+    with get_conn() as conn:
+        row = conn.execute("SELECT * FROM transactions WHERE id = ?", (transaction_id,)).fetchone()
+        return dict(row) if row else None
+
+
 def get_dashboard_stats() -> dict:
     with get_conn() as conn:
-        total_value = conn.execute("SELECT COALESCE(SUM(amount), 0) FROM transactions").fetchone()[0]
+        total_value = conn.execute(
+            "SELECT COALESCE(SUM(amount), 0) FROM transactions"
+        ).fetchone()[0]
         fraud_value = conn.execute(
             "SELECT COALESCE(SUM(amount), 0) FROM transactions WHERE decision = 'FRAUD'"
         ).fetchone()[0]
-        fraud_count = conn.execute("SELECT COUNT(*) FROM transactions WHERE decision = 'FRAUD'").fetchone()[0]
+        fraud_count = conn.execute(
+            "SELECT COUNT(*) FROM transactions WHERE decision = 'FRAUD'"
+        ).fetchone()[0]
         suspicious_count = conn.execute(
             "SELECT COUNT(*) FROM transactions WHERE decision = 'SUSPICIOUS'"
         ).fetchone()[0]
-        safe_count = conn.execute("SELECT COUNT(*) FROM transactions WHERE decision = 'SAFE'").fetchone()[0]
+        safe_count = conn.execute(
+            "SELECT COUNT(*) FROM transactions WHERE decision = 'SAFE'"
+        ).fetchone()[0]
 
     return {
         "total_value": round(total_value, 2),
@@ -130,33 +149,39 @@ def get_dashboard_stats() -> dict:
 def get_pattern_analysis() -> list[dict]:
     patterns = []
     with get_conn() as conn:
-        rows = conn.execute("""
+        rows = conn.execute(
+            """
             SELECT transaction_country AS name, COUNT(*) AS count
             FROM transactions
             WHERE decision = 'FRAUD'
             GROUP BY transaction_country
             ORDER BY count DESC LIMIT 5
-        """).fetchall()
+            """
+        ).fetchall()
 
         for r in rows:
-            patterns.append({
-                "type": "Geographic Hotspot",
-                "detail": f"High fraud frequency in {r['name']}",
-                "impact": str(r["count"]),
-                "severity": "High" if r["count"] >= 5 else "Medium",
-            })
+            patterns.append(
+                {
+                    "type": "Geographic Hotspot",
+                    "detail": f"High fraud frequency in {r['name']}",
+                    "impact": str(r["count"]),
+                    "severity": "High" if r["count"] >= 5 else "Medium",
+                }
+            )
 
         avg_fraud_amount = conn.execute(
             "SELECT AVG(amount) FROM transactions WHERE decision = 'FRAUD'"
         ).fetchone()[0]
 
         if avg_fraud_amount:
-            patterns.append({
-                "type": "Amount Cluster",
-                "detail": f"Average fraud value: ${round(avg_fraud_amount, 2)}",
-                "impact": "Financial",
-                "severity": "Medium",
-            })
+            patterns.append(
+                {
+                    "type": "Amount Cluster",
+                    "detail": f"Average fraud value: ${round(avg_fraud_amount, 2)}",
+                    "impact": "Financial",
+                    "severity": "Medium",
+                }
+            )
 
     return patterns
 

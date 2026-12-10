@@ -1,4 +1,4 @@
-from mcp_agent.agents.agent import Agent
+from .compat import Agent
 
 #  this is our MAIN AGENT (ORCHESTRATOR)
 orchestrator_agent = Agent(
@@ -8,7 +8,7 @@ You are a fraud detection manager.
 
 Your job:
 - Analyze the transaction
-- Decide which tools to call (amount_risk, location_risk, velocity_risk, anomaly_risk)
+- Decide which MCP scoring tools are relevant for the transaction.
 - Each tool returns a score (0–3)
 
 you must follow these Rules:

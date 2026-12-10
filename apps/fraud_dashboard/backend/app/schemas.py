@@ -1,5 +1,6 @@
+from typing import Literal
+
 from pydantic import BaseModel
-from typing import Optional, Literal
 
 Decision = Literal["SAFE", "SUSPICIOUS", "FRAUD"]
 
@@ -60,9 +61,16 @@ class Pattern(BaseModel):
 class LlmKeyStatus(BaseModel):
     provider: str
     configured: bool
-    masked_key: Optional[str] = None
+    masked_key: str | None = None
 
 
 class LlmKeyUpdate(BaseModel):
     provider: str
     api_key: str
+
+
+class LlmReview(BaseModel):
+    transaction_id: int
+    provider: str
+    deterministic_decision: Decision
+    llm_decision: Decision

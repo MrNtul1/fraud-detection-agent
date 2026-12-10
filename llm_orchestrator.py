@@ -1,89 +1,52 @@
-"""LLM fraud detection orchestrator.
+from __future__ import annotations
 
-Now uses the centralized LLM provider factory and shared tool schema instead
-of inline OpenAI tool definitions and a hard-coded OpenRouter client.
-"""
 import asyncio
-import logging
-import random
 
-import pandas as pd
-
+from fraud_detection_agent.context import build_contexts, context_for_row, load_transactions
 from llm import get_llm
 from llm.tool_schema import TOOLS as FRAUD_TOOLS, TOOL_MAP
 
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
-logger = logging.getLogger(__name__)
 
+async def process_transaction(llm, transaction: dict, context: dict) -> str:
+    message = f"""
+Analyze this transaction using available tools:
 
-# -------------------------------------------------------------------
-# Simulated user context
-# -------------------------------------------------------------------
-def get_user_profile(user_id: str):
-    profiles = {
-        "user_1": {"avg_amount": 5000.0, "usually_international": False},
-        "user_2": {"avg_amount": 12000.0, "usually_international": True},
-    }
-    return profiles.get(user_id, {"avg_amount": 5000.0, "usually_international": False})
+Amount: {transaction["amount"]}
+User Country: {transaction["user_country"]}
+Transaction Country: {transaction["transaction_country"]}
+Failed Attempts: {transaction.get("failed_attempts", 0)}
+User Average Amount: {context["avg_amount"]}
+Usually International: {context["usually_international"]}
+Transactions Last Hour: {context["transactions_last_hour"]}
 
-
-def get_velocity_count(user_id: str) -> int:
-    return random.randint(0, 12)
-
-
-# -------------------------------------------------------------------
-# LLM Orchestration Logic
-# -------------------------------------------------------------------
-async def process_transaction(llm, tx: dict, user_id: str):
-    profile = get_user_profile(user_id)
-    velocity = get_velocity_count(user_id)
-
-    user_message = f"""
-Transaction details:
-- Amount: ${tx['amount']}
-- User country: {tx['user_country']}
-- Transaction country: {tx['transaction_country']}
-- Failed attempts: {tx.get('failed_attempts', 0)}
-
-User context:
-- Average transaction amount: ${profile['avg_amount']}
-- Usually international: {profile['usually_international']}
-- Transactions last hour: {velocity}
-
-Use the available fraud detection tools as needed, then output EXACTLY one word: SAFE, SUSPICIOUS, or FRAUD.
+Decide fraud risk using tools only.
+Return EXACTLY one word: SAFE, SUSPICIOUS, or FRAUD.
 """
+    return await llm.generate_with_tools(message, FRAUD_TOOLS, TOOL_MAP)
 
-    return await llm.generate_with_tools(user_message, FRAUD_TOOLS, TOOL_MAP)
 
-
-# -------------------------------------------------------------------
-# Main
-# -------------------------------------------------------------------
-async def main():
-    try:
-        df = pd.read_excel("fraud_simulation.xlsx")
-        df = df.rename(columns={
-            "Amount": "amount",
-            "User Country": "user_country",
-            "Transaction Country": "transaction_country",
-            "Failed Attempts": "failed_attempts"
-        })
-    except Exception as e:
-        logger.error("Error loading data: %s", e)
-        return
-
+async def run(data_path: str = "fraud_simulation.xlsx") -> list[dict]:
     llm = get_llm()
-    logger.info("--- LLM FRAUD DETECTION RUNNER STARTED (provider=%s) ---", llm.provider)
+    df = load_transactions(data_path)
+    contexts = build_contexts(df)
+    results = []
 
     try:
-        for i, row in df.head(5).iterrows():
-            tx = row.to_dict()
-            user_id = f"user_{i % 2 + 1}"
-            logger.info("Processing transaction ID %s (user: %s)", i + 1, user_id)
-            decision = await process_transaction(llm, tx, user_id)
-            logger.info("LLM Decision: %s\n", decision)
+        for index, row in df.iterrows():
+            transaction = row.to_dict()
+            context = context_for_row(transaction, contexts).__dict__
+            decision = await process_transaction(llm, transaction, context)
+            results.append({"transaction_id": int(index) + 1, "decision": decision})
     finally:
         await llm.aclose()
+
+    return results
+
+
+async def main() -> None:
+    results = await run()
+    for result in results:
+        print(result)
 
 
 if __name__ == "__main__":
